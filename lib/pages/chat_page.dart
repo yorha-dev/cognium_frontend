@@ -237,7 +237,7 @@ class _ChatPageState extends State<ChatPage> {
           code: 'UNKNOW_EVENT_ERROR',
           detail: '$err',
           userMessage: "An error has ocurred during chat retrieval.",
-        )
+        ),
       );
     }
   }

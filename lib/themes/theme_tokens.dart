@@ -26,7 +26,7 @@ class AppColors {
     required this.surface,
     required this.surfaceVariant,
     required this.onSurface,
-    required this.disabled
+    required this.disabled,
   });
 }
 

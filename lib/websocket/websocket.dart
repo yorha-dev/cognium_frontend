@@ -11,9 +11,7 @@ class WebSocket {
   String _error = '';
 
   WebSocket._() {
-    _channel = WebSocketChannel.connect(
-      _convertUri(),
-    );
+    _channel = WebSocketChannel.connect(_convertUri());
     _channel?.ready.then((_) {}).catchError((e) {
       _error = 'WebSocket error => $e';
     });
@@ -29,24 +27,20 @@ class WebSocket {
 
   Uri _convertUri() {
     final baseUri = Uri.base;
-    
+
     return baseUri.replace(
       scheme: switch (baseUri.scheme) {
         'https' => 'wss',
         'http' => 'ws',
-        _ => throw UnsupportedError(
-            'Unsuported scheme: ${baseUri.scheme}',
-          ),
+        _ => throw UnsupportedError('Unsuported scheme: ${baseUri.scheme}'),
       },
-      path: '/ws'
+      path: '/ws',
     );
   }
 
   Future<void> _connect() async {
     while (_connectionAtempts > 0) {
-      _channel = WebSocketChannel.connect(
-        _convertUri(),
-      );
+      _channel = WebSocketChannel.connect(_convertUri());
 
       try {
         await _channel!.ready;

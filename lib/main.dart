@@ -60,7 +60,7 @@ class MainApp extends StatelessWidget {
           home: const ProxyPage(),
           theme: manager.themes[ThemeVariants.light]!.themeData,
           darkTheme: manager.themes[ThemeVariants.dark]!.themeData,
-          themeMode: manager.themeMode
+          themeMode: manager.themeMode,
         );
       },
     );

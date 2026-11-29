@@ -6,7 +6,11 @@ class AlertOverlay extends StatelessWidget {
   final AppError notification;
   final VoidCallback onDismiss;
 
-  const AlertOverlay({super.key, required this.notification, required this.onDismiss});
+  const AlertOverlay({
+    super.key,
+    required this.notification,
+    required this.onDismiss,
+  });
 
   Color get accentColor {
     switch (notification.severity) {

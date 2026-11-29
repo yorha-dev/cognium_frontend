@@ -120,27 +120,29 @@ class SocketController extends ChangeNotifier {
   }
 
   void _errorReceiver(Map<String, dynamic> data) {
-    errorHandler.register(AppError(
-      category: switch (data['category']) {
-        'network' => ErrorCategory.network,
-        'database' => ErrorCategory.database,
-        'inference' => ErrorCategory.inference,
-        'file' => ErrorCategory.file,
-        'internal' => ErrorCategory.internal,
-        _ => ErrorCategory.unknow
-      },
-      severity: switch (data['severity']) {
-        'info' => ErrorSeverity.info,
-        'warning' => ErrorSeverity.warning,
-        'error' => ErrorSeverity.error,
-        'critical' => ErrorSeverity.critical,
-        _ => ErrorSeverity.info
-      },
-      code: data['code'] ?? 'UNKNOW',
-      detail: data['detail'] ?? '',
-      userMessage: data['description'] ?? '',
-      source: data['source'] ?? '',
-      stackTrace: data['traceback']
-    ));
+    errorHandler.register(
+      AppError(
+        category: switch (data['category']) {
+          'network' => ErrorCategory.network,
+          'database' => ErrorCategory.database,
+          'inference' => ErrorCategory.inference,
+          'file' => ErrorCategory.file,
+          'internal' => ErrorCategory.internal,
+          _ => ErrorCategory.unknow,
+        },
+        severity: switch (data['severity']) {
+          'info' => ErrorSeverity.info,
+          'warning' => ErrorSeverity.warning,
+          'error' => ErrorSeverity.error,
+          'critical' => ErrorSeverity.critical,
+          _ => ErrorSeverity.info,
+        },
+        code: data['code'] ?? 'UNKNOW',
+        detail: data['detail'] ?? '',
+        userMessage: data['description'] ?? '',
+        source: data['source'] ?? '',
+        stackTrace: data['traceback'],
+      ),
+    );
   }
 }

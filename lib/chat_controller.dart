@@ -97,10 +97,9 @@ class ChatController extends ChangeNotifier {
           severity: ErrorSeverity.error,
           code: 'DATA_FETCH_ERROR',
           detail: '$e',
-          userMessage:
-              "An error has ocurred while retrieving chat list.",
+          userMessage: "An error has ocurred while retrieving chat list.",
           source: 'updateChatList',
-        )
+        ),
       );
     }
 

@@ -155,16 +155,15 @@ Future<Uint8List?> fetchTTSData({
     return null;
   } catch (e) {
     ErrorHandler().register(
-        AppError(
-          category: ErrorCategory.network,
-          severity: ErrorSeverity.warning,
-          code: 'DATA_FETCH_ERROR',
-          detail: '$e',
-          userMessage:
-              "An error has ocurred while retrieving TTS data.",
-          source: 'fetchTTSData',
-        )
-      );
+      AppError(
+        category: ErrorCategory.network,
+        severity: ErrorSeverity.warning,
+        code: 'DATA_FETCH_ERROR',
+        detail: '$e',
+        userMessage: "An error has ocurred while retrieving TTS data.",
+        source: 'fetchTTSData',
+      ),
+    );
 
     return null;
   }

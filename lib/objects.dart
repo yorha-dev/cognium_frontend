@@ -87,9 +87,5 @@ class AttachmentLocal extends AttachmentBase {
   @override
   final Uint8List? data;
 
-  AttachmentLocal({
-    required this.name,
-    required this.size,
-    this.data
-  });
+  AttachmentLocal({required this.name, required this.size, this.data});
 }

@@ -1,2 +1,2 @@
 // For future implementation
-class ThemeParser{}
+class ThemeParser {}
