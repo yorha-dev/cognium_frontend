@@ -35,21 +35,16 @@ class VariantTheme {
   final AppBorder appBorder;
   final AppShadows appShadows;
 
-  ThemeData get themeData => ThemeData(
-    useMaterial3: true,
-    brightness: switch (variant) {
+  late final ThemeData themeData = _createThemeData();
+
+  ThemeData _createThemeData() {
+    final brightness = switch (variant) {
       ThemeVariants.light => Brightness.light,
       ThemeVariants.dark => Brightness.dark,
-    },
-    colorScheme: ColorScheme(
-      brightness: switch (variant) {
-        ThemeVariants.light => Brightness.light,
-        ThemeVariants.dark => Brightness.dark,
-      },
-      surface: appColors.background,
-      onSurface: appColors.onSurface,
-      surfaceContainer: appColors.surface,
-      surfaceContainerHighest: appColors.surfaceVariant,
+    };
+
+    final scheme = ColorScheme(
+      brightness: brightness,
       primary: appColors.primary,
       onPrimary: appColors.onPrimary,
       secondary: appColors.secondary,
@@ -58,8 +53,65 @@ class VariantTheme {
       onTertiary: appColors.onTertiary,
       error: stateColors.error,
       onError: stateColors.onError,
-    ),
-  );
+      surface: appColors.background,
+      onSurface: appColors.onSurface,
+      surfaceContainer: appColors.surface,
+      surfaceContainerHighest: appColors.surfaceVariant,
+      outline: borderColors.outline,
+      outlineVariant: borderColors.border,
+      onSurfaceVariant: Color.lerp(
+        appColors.onSurface,
+        appColors.surface,
+        0.38,
+      )!,
+    );
+
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+    );
+
+    final muted = Color.lerp(appColors.onSurface, appColors.surface, 0.38)!;
+    final textTheme = base.textTheme
+        .apply(
+          bodyColor: appColors.onSurface,
+          displayColor: appColors.onSurface,
+        )
+        .copyWith(
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(
+            color: appColors.onSurface,
+            fontSize: 14,
+            height: 1.45,
+          ),
+          bodySmall: base.textTheme.bodySmall?.copyWith(
+            color: muted,
+            fontSize: 12,
+            height: 1.35,
+          ),
+          labelLarge: base.textTheme.labelLarge?.copyWith(
+            color: appColors.onSurface,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+          ),
+        );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: appColors.background,
+      canvasColor: appColors.background,
+      dividerColor: borderColors.divider,
+      primaryColor: appColors.primary,
+      disabledColor: appColors.disabled,
+      hoverColor: interactionColors.hover,
+      highlightColor: interactionColors.pressed,
+      focusColor: interactionColors.focus,
+      splashColor: Colors.transparent,
+      splashFactory: NoSplash.splashFactory,
+      visualDensity: VisualDensity.compact,
+      textTheme: textTheme,
+      iconTheme: IconThemeData(color: appColors.onSurface, size: 18),
+    );
+  }
 
   VariantTheme({
     required this.variant,

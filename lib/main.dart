@@ -56,11 +56,15 @@ class MainApp extends StatelessWidget {
     return Consumer<ThemeManager>(
       builder: (context, manager, child) {
         return MaterialApp(
+          title: 'Cognium',
+          debugShowCheckedModeBanner: false,
           navigatorKey: AppKeys.navigationKey,
           home: const ProxyPage(),
           theme: manager.themes[ThemeVariants.light]!.themeData,
           darkTheme: manager.themes[ThemeVariants.dark]!.themeData,
           themeMode: manager.themeMode,
+          themeAnimationDuration: const Duration(milliseconds: 220),
+          themeAnimationCurve: Curves.easeOutCubic,
         );
       },
     );

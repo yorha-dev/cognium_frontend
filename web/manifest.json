@@ -1,12 +1,12 @@
 {
-    "name": "frontend",
-    "short_name": "frontend",
+    "name": "Cognium",
+    "short_name": "Cognium",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#171815",
+    "theme_color": "#171815",
+    "description": "Local-first AI interface for chat, voice, and multimodal workflows.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -63,37 +64,46 @@ class ErrorPresenter {
 
     _overlayEntry = OverlayEntry(
       builder: (context) {
-        return SafeArea(
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
-                child: ValueListenableBuilder<List<NotificationData>>(
-                  valueListenable: _notifications,
-                  builder: (context, notifications, _) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: notifications.map((notification) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: AlertOverlay(
-                            key: ValueKey(notification.id),
-                            notification: notification.notification,
-                            onDismiss: () {
-                              dismiss(notification.id);
-                            },
-                          ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final panelWidth = math.min(
+              360.0,
+              math.max(0.0, constraints.maxWidth - 24),
+            );
+
+            return SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: panelWidth,
+                    child: ValueListenableBuilder<List<NotificationData>>(
+                      valueListenable: _notifications,
+                      builder: (context, notifications, _) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: notifications.map((notification) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: AlertOverlay(
+                                key: ValueKey(notification.id),
+                                notification: notification.notification,
+                                onDismiss: () {
+                                  dismiss(notification.id);
+                                },
+                              ),
+                            );
+                          }).toList(),
                         );
-                      }).toList(),
-                    );
-                  },
+                      },
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
