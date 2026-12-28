@@ -40,7 +40,7 @@ class Message {
       'id': id,
       'role': role,
       'content': content,
-      'atachments': attachments == null
+      'attachments': attachments == null
           ? const []
           : attachments!.map((att) => att.name).toList(growable: false),
       'metrics': metrics,
