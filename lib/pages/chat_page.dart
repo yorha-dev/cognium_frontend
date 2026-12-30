@@ -36,6 +36,9 @@ class _ChatPageState extends State<ChatPage> {
   late int chatId;
   final List<Message> msgList = [];
   final List<AttachmentLocal> attachments = [];
+  Timer? _rebuildTimer;
+
+  static const Duration _streamRebuildInterval = Duration(milliseconds: 50);
 
   @override
   void initState() {
@@ -70,6 +73,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void dispose() {
     _socSub?.cancel();
+    _rebuildTimer?.cancel();
     _scrollController.dispose();
     _textController.dispose();
     _recorder?.dispose();
@@ -131,13 +135,7 @@ class _ChatPageState extends State<ChatPage> {
             message.metrics = content['metrics'];
           }
 
-          if (!mounted) return;
-
-          setState(() {
-            if (_isNearBottom()) {
-              _scrollToBottom();
-            }
-          });
+          _scheduleRebuild();
         } catch (e) {
           errorHandler.register(
             AppError(
@@ -240,6 +238,22 @@ class _ChatPageState extends State<ChatPage> {
         ),
       );
     }
+  }
+
+  void _scheduleRebuild() {
+    if (!mounted) return;
+
+    if (_rebuildTimer?.isActive ?? false) return;
+
+    _rebuildTimer = Timer(_streamRebuildInterval, () {
+      if (!mounted) return;
+
+      setState(() {
+        if (_isNearBottom()) {
+          _scrollToBottom();
+        }
+      });
+    });
   }
 
   bool _isNearBottom() {
@@ -358,12 +372,21 @@ class _ChatPageState extends State<ChatPage> {
     chatCtrl.generating(chatId);
   }
 
+  MarkdownStyleSheet? _cachedMarkdownStyle;
+  ColorScheme? _cachedMarkdownColorScheme;
+
   MarkdownStyleSheet _markdownStyle(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+
+    final cached = _cachedMarkdownStyle;
+    if (cached != null && _cachedMarkdownColorScheme == cs) {
+      return cached;
+    }
+
     final base = MarkdownStyleSheet.fromTheme(theme);
 
-    return base.copyWith(
+    final style = base.copyWith(
       p: TextStyle(color: cs.onSurface, fontSize: 14, height: 1.5),
       code: TextStyle(
         color: cs.onSurface,
@@ -383,6 +406,11 @@ class _ChatPageState extends State<ChatPage> {
         border: Border(top: BorderSide(color: cs.outlineVariant)),
       ),
     );
+
+    _cachedMarkdownStyle = style;
+    _cachedMarkdownColorScheme = cs;
+
+    return style;
   }
 
   Widget _buildEmptyState(BuildContext context, bool isGenerating) {
