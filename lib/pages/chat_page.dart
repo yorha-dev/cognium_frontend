@@ -35,6 +35,7 @@ class _ChatPageState extends State<ChatPage> {
   STTRecorder? _recorder;
   late int chatId;
   final List<Message> msgList = [];
+  final Map<int, Message> _messagesById = {};
   final List<AttachmentLocal> attachments = [];
   Timer? _rebuildTimer;
 
@@ -59,10 +60,9 @@ class _ChatPageState extends State<ChatPage> {
 
     if (oldWidget.chat?.id != widget.chat?.id) {
       msgList.clear();
+      _messagesById.clear();
 
       chatId = widget.chat?.id ?? 0;
-
-      msgList.clear();
 
       setState(() {});
 
@@ -106,13 +106,13 @@ class _ChatPageState extends State<ChatPage> {
 
           if (id == null || role == null) return;
 
-          Message? message = msgList
-              .where((m) => m.id == content['id'])
-              .firstOrNull;
+          final messageId = id as int;
+
+          Message? message = _messagesById[messageId];
 
           if (message == null) {
             message = Message(
-              id: id,
+              id: messageId,
               role: role,
               content: '',
               attachments: null,
@@ -121,6 +121,7 @@ class _ChatPageState extends State<ChatPage> {
             );
 
             msgList.add(message);
+            _messagesById[messageId] = message;
           }
 
           if (message.attachments == null && content['attachments'] != null) {
@@ -184,7 +185,9 @@ class _ChatPageState extends State<ChatPage> {
       files.add(file);
     }
 
-    final msg = msgList.where((e) => e.id == msgId).single;
+    final msg = _messagesById[msgId];
+    if (msg == null) return;
+
     setState(() {
       msg.attachments = files;
     });
@@ -214,6 +217,11 @@ class _ChatPageState extends State<ChatPage> {
             );
 
             msgList.add(msg);
+
+            final msgId = msg.id;
+            if (msgId != null) {
+              _messagesById[msgId] = msg;
+            }
 
             if (msg.attachments == null && item['attachments'] != null) {
               _getFiles(item['id'], item['attachments']);
