@@ -38,12 +38,16 @@ class _ChatPageState extends State<ChatPage> {
   final Map<int, Message> _messagesById = {};
   final List<AttachmentLocal> attachments = [];
   Timer? _rebuildTimer;
+  bool _stickToBottom = true;
 
   static const Duration _streamRebuildInterval = Duration(milliseconds: 50);
+  static const double _bottomThreshold = 200;
 
   @override
   void initState() {
     super.initState();
+
+    _scrollController.addListener(_handleScrollUpdate);
 
     _socket = WebSocket();
 
@@ -63,6 +67,7 @@ class _ChatPageState extends State<ChatPage> {
       _messagesById.clear();
 
       chatId = widget.chat?.id ?? 0;
+      _stickToBottom = true;
 
       setState(() {});
 
@@ -230,9 +235,8 @@ class _ChatPageState extends State<ChatPage> {
         }
 
         if (mounted) {
-          setState(() {
-            _scrollToBottom();
-          });
+          setState(() {});
+          _scrollToBottom();
         }
       }
     } catch (err) {
@@ -256,21 +260,21 @@ class _ChatPageState extends State<ChatPage> {
     _rebuildTimer = Timer(_streamRebuildInterval, () {
       if (!mounted) return;
 
-      setState(() {
-        if (_isNearBottom()) {
-          _scrollToBottom();
-        }
-      });
+      setState(() {});
+
+      if (_stickToBottom) {
+        _scrollToBottom();
+      }
     });
   }
 
-  bool _isNearBottom() {
-    if (!_scrollController.hasClients) return true;
+  void _handleScrollUpdate() {
+    if (!_scrollController.hasClients) return;
 
-    final max = _scrollController.position.maxScrollExtent;
-    final current = _scrollController.offset;
+    final position = _scrollController.position;
 
-    return (max - current) < 200;
+    _stickToBottom =
+        (position.maxScrollExtent - position.pixels) < _bottomThreshold;
   }
 
   void _scrollToBottom() {
