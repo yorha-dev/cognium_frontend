@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -91,7 +90,11 @@ class _ChatPageState extends State<ChatPage> {
     _socSub = _socket.events.listen(
       (event) {
         try {
-          final data = jsonDecode(event);
+          if (event is WebSocketDecodeError) {
+            throw event.error;
+          }
+
+          final data = event;
 
           if (data is! Map<String, dynamic>) {
             return;
