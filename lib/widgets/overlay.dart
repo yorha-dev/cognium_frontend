@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:cognium_frontend/error/error_handler.dart';
+import 'package:cognium_frontend/widgets/tui.dart';
 
 class AlertOverlay extends StatelessWidget {
   final AppError notification;
@@ -12,146 +13,139 @@ class AlertOverlay extends StatelessWidget {
     required this.onDismiss,
   });
 
-  Color get accentColor {
+  Color _accentColor(ColorScheme cs) {
     switch (notification.severity) {
       case ErrorSeverity.info:
-        return const Color(0xFF60A5FA);
-
+        return cs.tertiary;
       case ErrorSeverity.warning:
-        return const Color(0xFFFBBF24);
-
+        return cs.tertiary;
       case ErrorSeverity.error:
-        return const Color(0xFFF87171);
-
+        return cs.error;
       case ErrorSeverity.critical:
-        return const Color(0xFFFB7185);
+        return cs.error;
     }
   }
 
-  IconData get icon {
+  IconData get _icon {
     switch (notification.severity) {
       case ErrorSeverity.info:
         return Icons.info_outline;
-
       case ErrorSeverity.warning:
         return Icons.warning_amber_rounded;
-
       case ErrorSeverity.error:
         return Icons.error_outline;
-
       case ErrorSeverity.critical:
         return Icons.gpp_bad_outlined;
     }
   }
 
-  String get title {
+  String get _title {
     switch (notification.category) {
       case ErrorCategory.database:
         return 'DATABASE';
-
       case ErrorCategory.file:
         return 'FILE';
-
       case ErrorCategory.inference:
         return 'INFERENCE';
-
       case ErrorCategory.internal:
         return 'INTERNAL';
-
       case ErrorCategory.network:
         return 'NETWORK';
-
       case ErrorCategory.unknow:
-        return 'UNKNOW';
+        return 'UNKNOWN';
+    }
+  }
+
+  String get _severityLabel {
+    switch (notification.severity) {
+      case ErrorSeverity.info:
+        return 'INFO';
+      case ErrorSeverity.warning:
+        return 'WARNING';
+      case ErrorSeverity.error:
+        return 'ERROR';
+      case ErrorSeverity.critical:
+        return 'CRITICAL';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder(
+    final cs = TuiColors.scheme(context);
+    final accent = _accentColor(cs);
+
+    return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         return Opacity(
-          opacity: value.toDouble(),
+          opacity: value,
           child: Transform.translate(
-            offset: Offset((20 * (1 - value)).toDouble(), 0),
+            offset: Offset(16 * (1 - value), 0),
             child: child,
           ),
         );
       },
       child: Container(
-        width: 300,
-        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF171B24),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black,
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: TuiColors.panel(context),
+          border: Border(
+            left: BorderSide(color: accent, width: 4),
+            top: BorderSide(color: cs.outline),
+            right: BorderSide(color: cs.outline),
+            bottom: BorderSide(color: cs.outline),
+          ),
         ),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: accentColor,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, size: 21),
-            ),
-
-            const SizedBox(width: 12),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Color(0xFFF1F5F9),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    border: Border.all(color: cs.outline),
+                  ),
+                  child: Icon(_icon, size: 15, color: cs.surface),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: TuiLabel(
+                      '$_title // $_severityLabel',
+                      size: 9.5,
+                      color: cs.onSurface,
+                      weight: FontWeight.w700,
                     ),
                   ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    notification.userMessage,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                TuiIconButton(
+                  icon: Icons.close,
+                  tooltip: 'Dismiss notification',
+                  dense: true,
+                  size: 28,
+                  onTap: onDismiss,
+                ),
+              ],
             ),
-
-            const SizedBox(width: 8),
-
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                tooltip: 'Dismiss notification',
-                onPressed: onDismiss,
-                icon: const Icon(
-                  Icons.close,
-                  size: 17,
-                  color: Color(0xFF9CA3AF),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 36, right: 4),
+              child: Text(
+                notification.userMessage,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: TuiColors.muted(context),
+                  fontSize: 12,
+                  height: 1.4,
                 ),
               ),
             ),

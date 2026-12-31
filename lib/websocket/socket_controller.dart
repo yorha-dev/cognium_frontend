@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -18,7 +17,11 @@ class SocketController extends ChangeNotifier {
     _sub = _soc.events.listen(
       (event) {
         try {
-          final data = jsonDecode(event);
+          if (event is WebSocketDecodeError) {
+            throw event.error;
+          }
+
+          final data = event;
 
           if (data is! Map<String, dynamic>) {
             return;
