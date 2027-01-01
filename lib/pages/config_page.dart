@@ -22,6 +22,7 @@ class _ConfigPageState extends State<ConfigPage> {
   ConfigParams config = ConfigParams(
     sysPrt:
         'You are an Artificial inteligence assistant built to answer in the question`s language.',
+    llmProvider: 'llamacpp',
     llmModel: '',
     embdModel: '',
     diffusionModel: '',
@@ -38,7 +39,8 @@ class _ConfigPageState extends State<ConfigPage> {
 
   int _configRevision = 0;
 
-  final List<dynamic> llmModels = [];
+  final List<String> llmProviders = [];
+  final List<String> llmModels = [];
   final List<dynamic> embdModels = [];
   final List<dynamic> diffusionModels = [];
   final List<dynamic> ttsModels = [];
@@ -53,7 +55,7 @@ class _ConfigPageState extends State<ConfigPage> {
     super.initState();
 
     initConfig();
-    getLlmModels();
+    getLlmProviders();
     getEmbdModels();
     getDiffusionModels();
     getTTSModels();
@@ -68,6 +70,10 @@ class _ConfigPageState extends State<ConfigPage> {
 
       if (!fetchedCfg.containsKey('detail')) {
         config.sysPrt = fetchedCfg['sys_prt'];
+        final llmProvider = fetchedCfg['llm_provider'];
+        config.llmProvider = llmProvider is String && llmProvider.isNotEmpty
+            ? llmProvider
+            : 'llamacpp';
         config.llmModel = fetchedCfg['llm_model'];
         config.embdModel = fetchedCfg['embedding_model'];
         config.diffusionModel = fetchedCfg['diffusion_model'];
@@ -99,6 +105,10 @@ class _ConfigPageState extends State<ConfigPage> {
           source: 'initConfig',
         ),
       );
+    } finally {
+      if (mounted) {
+        getLlmModels(config.llmProvider);
+      }
     }
   }
 
@@ -119,12 +129,58 @@ class _ConfigPageState extends State<ConfigPage> {
     }
   }
 
-  Future<void> getLlmModels() async {
+  Future<void> getLlmProviders() async {
     try {
-      final result = await fetchData('/models/Text', 'GET');
+      final result = await fetchData('/models/providers/Text', 'GET');
 
-      if (result is Map && result.containsKey('models')) {
-        setState(() => llmModels.addAll(result['models']));
+      if (result is Map && result['providers'] is List) {
+        if (!mounted) return;
+
+        setState(() {
+          llmProviders
+            ..clear()
+            ..addAll(
+              (result['providers'] as List)
+                  .map((provider) => provider.toString())
+                  .toList(growable: false),
+            );
+        });
+      }
+    } catch (e) {
+      errorHandler.register(
+        AppError(
+          category: ErrorCategory.network,
+          severity: ErrorSeverity.error,
+          code: 'DATA_FETCH_ERROR',
+          detail: '$e',
+          userMessage: "An error has ocurred while retrieving LLM providers.",
+          source: 'getLlmProviders',
+        ),
+      );
+    }
+  }
+
+  Future<void> getLlmModels([String? provider]) async {
+    final selectedProvider = provider ?? config.llmProvider;
+    final query = selectedProvider.isEmpty
+        ? ''
+        : '?provider=${Uri.encodeQueryComponent(selectedProvider)}';
+
+    try {
+      final result = await fetchData('/models/Text$query', 'GET');
+
+      if (result is Map && result['models'] is List) {
+        if (!mounted) return;
+
+        setState(() {
+          llmModels
+            ..clear()
+            ..addAll(
+              (result['models'] as List)
+                  .map((model) => model.toString())
+                  .toList(growable: false),
+            );
+        });
       }
     } catch (e) {
       errorHandler.register(
@@ -508,14 +564,30 @@ class _ConfigPageState extends State<ConfigPage> {
                         initiallyExpanded: true,
                         children: [
                           _ModelSelectorRow(
+                            icon: Icons.dns_outlined,
+                            label: 'LLM PROVIDER',
+                            value: config.llmProvider.isNotEmpty
+                                ? config.llmProvider
+                                : 'NONE',
+                            items: llmProviders,
+                            onSelected: (value) {
+                              setState(() {
+                                config.llmProvider = value;
+                                config.llmModel = '';
+                                chatCtrl.setSelectedModel('');
+                              });
+
+                              getLlmModels(value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _ModelSelectorRow(
                             icon: Icons.chat_bubble_outline,
                             label: 'LLM MODEL',
                             value: config.llmModel.isNotEmpty
                                 ? config.llmModel
                                 : 'NONE',
-                            items: llmModels
-                                .map((e) => e.toString())
-                                .toList(growable: false),
+                            items: llmModels,
                             onSelected: (value) {
                               setState(() {
                                 config.llmModel = value;

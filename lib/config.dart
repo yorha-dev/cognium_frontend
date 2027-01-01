@@ -1,5 +1,6 @@
 class ConfigParams {
   String sysPrt;
+  String llmProvider;
   String llmModel;
   String embdModel;
   String diffusionModel;
@@ -15,6 +16,7 @@ class ConfigParams {
 
   ConfigParams({
     required this.sysPrt,
+    this.llmProvider = 'llamacpp',
     required this.llmModel,
     required this.embdModel,
     required this.diffusionModel,
@@ -32,6 +34,7 @@ class ConfigParams {
   Map<String, dynamic> toJson() {
     return {
       'sys_prt': sysPrt,
+      'llm_provider': llmProvider,
       'llm_model': llmModel,
       'embedding_model': embdModel,
       'diffusion_model': diffusionModel,
