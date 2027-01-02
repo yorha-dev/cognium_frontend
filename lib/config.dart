@@ -1,6 +1,7 @@
 class ConfigParams {
   String sysPrt;
   String llmProvider;
+  String llmServerUrl;
   String llmModel;
   String embdModel;
   String diffusionModel;
@@ -17,6 +18,7 @@ class ConfigParams {
   ConfigParams({
     required this.sysPrt,
     this.llmProvider = 'llamacpp',
+    this.llmServerUrl = 'https://api.openai.com/v1',
     required this.llmModel,
     required this.embdModel,
     required this.diffusionModel,
@@ -35,6 +37,9 @@ class ConfigParams {
     return {
       'sys_prt': sysPrt,
       'llm_provider': llmProvider,
+      'llm_providers': {
+        'openai': {'base_url': llmServerUrl.trim()},
+      },
       'llm_model': llmModel,
       'embedding_model': embdModel,
       'diffusion_model': diffusionModel,

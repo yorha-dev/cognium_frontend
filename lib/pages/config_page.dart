@@ -9,6 +9,19 @@ import 'package:cognium_frontend/error/error_handler.dart';
 import 'package:cognium_frontend/themes/theme_manager.dart';
 import 'package:cognium_frontend/widgets/tui.dart';
 
+bool isValidHttpUrl(String value) {
+  final trimmed = value.trim();
+
+  if (trimmed.isEmpty || RegExp(r'\s').hasMatch(trimmed)) return false;
+
+  final uri = Uri.tryParse(trimmed);
+
+  return uri != null &&
+      (uri.scheme == 'http' || uri.scheme == 'https') &&
+      uri.host.isNotEmpty &&
+      uri.userInfo.isEmpty;
+}
+
 class ConfigPage extends StatefulWidget {
   const ConfigPage({super.key});
 
@@ -37,11 +50,10 @@ class _ConfigPageState extends State<ConfigPage> {
     ttsSpeed: 1.0,
   );
 
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   int _configRevision = 0;
-  int _llmModelsRequestId = 0;
 
   final List<String> llmProviders = [];
-  final List<String> llmModels = [];
   final List<dynamic> embdModels = [];
   final List<dynamic> diffusionModels = [];
   final List<dynamic> ttsModels = [];
@@ -75,6 +87,14 @@ class _ConfigPageState extends State<ConfigPage> {
         config.llmProvider = llmProvider is String && llmProvider.isNotEmpty
             ? llmProvider
             : 'llamacpp';
+        final providers = fetchedCfg['llm_providers'];
+        if (providers is Map) {
+          final openai = providers['openai'];
+          if (openai is Map && openai['base_url'] is String) {
+            final baseUrl = (openai['base_url'] as String).trim();
+            if (baseUrl.isNotEmpty) config.llmServerUrl = baseUrl;
+          }
+        }
         config.llmModel = fetchedCfg['llm_model'];
         config.embdModel = fetchedCfg['embedding_model'];
         config.diffusionModel = fetchedCfg['diffusion_model'];
@@ -106,10 +126,6 @@ class _ConfigPageState extends State<ConfigPage> {
           source: 'initConfig',
         ),
       );
-    } finally {
-      if (mounted) {
-        getLlmModels(config.llmProvider);
-      }
     }
   }
 
@@ -160,47 +176,6 @@ class _ConfigPageState extends State<ConfigPage> {
           detail: '$e',
           userMessage: "An error has ocurred while retrieving LLM providers.",
           source: 'getLlmProviders',
-        ),
-      );
-    }
-  }
-
-  Future<void> getLlmModels([String? provider]) async {
-    final requestId = ++_llmModelsRequestId;
-    final selectedProvider = provider ?? config.llmProvider;
-    final query = selectedProvider.isEmpty
-        ? ''
-        : '?provider=${Uri.encodeQueryComponent(selectedProvider)}';
-
-    try {
-      final result = await fetchData('/models/Text$query', 'GET');
-
-      if (requestId != _llmModelsRequestId) return;
-
-      if (result is Map && result['models'] is List) {
-        if (!mounted) return;
-
-        setState(() {
-          llmModels
-            ..clear()
-            ..addAll(
-              (result['models'] as List)
-                  .map((model) => model.toString())
-                  .toList(growable: false),
-            );
-        });
-      }
-    } catch (e) {
-      if (requestId != _llmModelsRequestId) return;
-
-      errorHandler.register(
-        AppError(
-          category: ErrorCategory.network,
-          severity: ErrorSeverity.error,
-          code: 'DATA_FETCH_ERROR',
-          detail: '$e',
-          userMessage: "An error has ocurred while retrieving LLM models.",
-          source: 'getLlmModels',
         ),
       );
     }
@@ -442,6 +417,7 @@ class _ConfigPageState extends State<ConfigPage> {
                 icon: Icons.save,
                 active: true,
                 onTap: () {
+                  if (_formKey.currentState?.validate() == false) return;
                   saveCfg();
                 },
               ),
@@ -522,8 +498,9 @@ class _ConfigPageState extends State<ConfigPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1060),
                 child: Form(
-                  key: ValueKey(_configRevision),
+                  key: _formKey,
                   child: Column(
+                    key: ValueKey(_configRevision),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildIntroPanel(context),
@@ -582,18 +559,11 @@ class _ConfigPageState extends State<ConfigPage> {
                                 config.llmProvider = value;
                                 config.llmModel = '';
                               });
-
-                              getLlmModels(value);
                             },
-                            showModels: config.llmProvider == 'openai',
-                            model: config.llmModel.isNotEmpty
-                                ? config.llmModel
-                                : 'NONE',
-                            models: llmModels,
-                            onModelSelected: (value) {
-                              setState(() {
-                                config.llmModel = value;
-                              });
+                            showServerUrl: config.llmProvider == 'openai',
+                            serverUrl: config.llmServerUrl,
+                            onServerUrlChanged: (value) {
+                              config.llmServerUrl = value;
                             },
                           ),
                           const SizedBox(height: 10),
@@ -1245,19 +1215,17 @@ class _LlmProviderSelector extends StatelessWidget {
   final String provider;
   final List<String> providers;
   final ValueChanged<String> onProviderSelected;
-  final bool showModels;
-  final String model;
-  final List<String> models;
-  final ValueChanged<String> onModelSelected;
+  final bool showServerUrl;
+  final String serverUrl;
+  final ValueChanged<String> onServerUrlChanged;
 
   const _LlmProviderSelector({
     required this.provider,
     required this.providers,
     required this.onProviderSelected,
-    required this.showModels,
-    required this.model,
-    required this.models,
-    required this.onModelSelected,
+    required this.showServerUrl,
+    required this.serverUrl,
+    required this.onServerUrlChanged,
   });
 
   @override
@@ -1279,14 +1247,57 @@ class _LlmProviderSelector extends StatelessWidget {
             items: providers,
             onSelected: onProviderSelected,
           ),
-          if (showModels) ...[
+          if (showServerUrl) ...[
             Divider(height: 1, thickness: 1, color: cs.outlineVariant),
-            _ModelSelectorContent(
-              icon: Icons.chat_bubble_outline,
-              label: 'MODELS',
-              value: model,
-              items: models,
-              onSelected: onModelSelected,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.link,
+                      size: 18,
+                      color: TuiColors.muted(context),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TuiLabel(
+                          'SERVER URL',
+                          size: 9,
+                          color: TuiColors.faint(context),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          initialValue: serverUrl,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          style: TextStyle(color: cs.onSurface, fontSize: 13),
+                          onChanged: onServerUrlChanged,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          validator: (value) {
+                            if (!isValidHttpUrl(value ?? '')) {
+                              return 'Enter a valid http(s) URL';
+                            }
+                            return null;
+                          },
+                          decoration: tuiInputDecoration(
+                            context,
+                            hintText: 'https://api.openai.com/v1',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
