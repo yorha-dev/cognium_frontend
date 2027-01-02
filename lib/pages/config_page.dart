@@ -38,6 +38,7 @@ class _ConfigPageState extends State<ConfigPage> {
   );
 
   int _configRevision = 0;
+  int _llmModelsRequestId = 0;
 
   final List<String> llmProviders = [];
   final List<String> llmModels = [];
@@ -115,6 +116,10 @@ class _ConfigPageState extends State<ConfigPage> {
   Future<void> saveCfg() async {
     try {
       await fetchData('/config', 'POST', data: config.toJson()) as Map;
+
+      if (!mounted) return;
+
+      await Provider.of<ChatController>(context, listen: false).loadLlmModels();
     } catch (e) {
       errorHandler.register(
         AppError(
@@ -161,6 +166,7 @@ class _ConfigPageState extends State<ConfigPage> {
   }
 
   Future<void> getLlmModels([String? provider]) async {
+    final requestId = ++_llmModelsRequestId;
     final selectedProvider = provider ?? config.llmProvider;
     final query = selectedProvider.isEmpty
         ? ''
@@ -168,6 +174,8 @@ class _ConfigPageState extends State<ConfigPage> {
 
     try {
       final result = await fetchData('/models/Text$query', 'GET');
+
+      if (requestId != _llmModelsRequestId) return;
 
       if (result is Map && result['models'] is List) {
         if (!mounted) return;
@@ -183,6 +191,8 @@ class _ConfigPageState extends State<ConfigPage> {
         });
       }
     } catch (e) {
+      if (requestId != _llmModelsRequestId) return;
+
       errorHandler.register(
         AppError(
           category: ErrorCategory.network,
@@ -493,7 +503,6 @@ class _ConfigPageState extends State<ConfigPage> {
 
   @override
   Widget build(BuildContext context) {
-    final chatCtrl = Provider.of<ChatController>(context, listen: true);
     final themeManager = Provider.of<ThemeManager>(context, listen: true);
     final cs = Theme.of(context).colorScheme;
     final compact = MediaQuery.sizeOf(context).width < 760;
@@ -563,35 +572,27 @@ class _ConfigPageState extends State<ConfigPage> {
                         icon: Icons.memory,
                         initiallyExpanded: true,
                         children: [
-                          _ModelSelectorRow(
-                            icon: Icons.dns_outlined,
-                            label: 'LLM PROVIDER',
-                            value: config.llmProvider.isNotEmpty
+                          _LlmProviderSelector(
+                            provider: config.llmProvider.isNotEmpty
                                 ? config.llmProvider
                                 : 'NONE',
-                            items: llmProviders,
-                            onSelected: (value) {
+                            providers: llmProviders,
+                            onProviderSelected: (value) {
                               setState(() {
                                 config.llmProvider = value;
                                 config.llmModel = '';
-                                chatCtrl.setSelectedModel('');
                               });
 
                               getLlmModels(value);
                             },
-                          ),
-                          const SizedBox(height: 10),
-                          _ModelSelectorRow(
-                            icon: Icons.chat_bubble_outline,
-                            label: 'LLM MODEL',
-                            value: config.llmModel.isNotEmpty
+                            showModels: config.llmProvider == 'openai',
+                            model: config.llmModel.isNotEmpty
                                 ? config.llmModel
                                 : 'NONE',
-                            items: llmModels,
-                            onSelected: (value) {
+                            models: llmModels,
+                            onModelSelected: (value) {
                               setState(() {
                                 config.llmModel = value;
-                                chatCtrl.setSelectedModel(value);
                               });
                             },
                           ),
@@ -1223,14 +1224,99 @@ class _ModelSelectorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final enabled = items.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: TuiColors.inputFill(context),
         border: Border.all(color: cs.outlineVariant),
       ),
+      child: _ModelSelectorContent(
+        icon: icon,
+        label: label,
+        value: value,
+        items: items,
+        onSelected: onSelected,
+      ),
+    );
+  }
+}
+
+class _LlmProviderSelector extends StatelessWidget {
+  final String provider;
+  final List<String> providers;
+  final ValueChanged<String> onProviderSelected;
+  final bool showModels;
+  final String model;
+  final List<String> models;
+  final ValueChanged<String> onModelSelected;
+
+  const _LlmProviderSelector({
+    required this.provider,
+    required this.providers,
+    required this.onProviderSelected,
+    required this.showModels,
+    required this.model,
+    required this.models,
+    required this.onModelSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: TuiColors.inputFill(context),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ModelSelectorContent(
+            icon: Icons.dns_outlined,
+            label: 'LLM PROVIDER',
+            value: provider,
+            items: providers,
+            onSelected: onProviderSelected,
+          ),
+          if (showModels) ...[
+            Divider(height: 1, thickness: 1, color: cs.outlineVariant),
+            _ModelSelectorContent(
+              icon: Icons.chat_bubble_outline,
+              label: 'MODELS',
+              value: model,
+              items: models,
+              onSelected: onModelSelected,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ModelSelectorContent extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final List<String> items;
+  final ValueChanged<String> onSelected;
+
+  const _ModelSelectorContent({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final enabled = items.isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
           Icon(icon, size: 18, color: TuiColors.muted(context)),
