@@ -746,135 +746,254 @@ class _ChatPageState extends State<ChatPage> {
                   color: cs.surfaceContainer,
                   border: Border.all(color: cs.outline),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: PopupMenuButton<int>(
-                        tooltip: 'Attach files',
-                        color: cs.surfaceContainerHighest,
-                        elevation: 0,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.zero,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: cs.outlineVariant),
                         ),
-                        icon: Icon(
-                          Icons.add,
-                          color: TuiColors.muted(context),
-                          size: 20,
-                        ),
-                        itemBuilder: (context) => [
-                          PopupMenuItem<int>(
-                            value: 0,
-                            height: 42,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.attach_file,
-                                  size: 16,
-                                  color: cs.onSurface,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.memory,
+                            size: 14,
+                            color: TuiColors.muted(context),
+                          ),
+                          const SizedBox(width: 7),
+                          TuiLabel(
+                            'LLM MODEL',
+                            size: 8.5,
+                            color: TuiColors.faint(context),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: PopupMenuButton<String>(
+                                enabled:
+                                    chatCtrl.llmModels.isNotEmpty &&
+                                    !isGenerating,
+                                tooltip: chatCtrl.llmModels.isEmpty
+                                    ? 'No LLM models available'
+                                    : 'Select LLM model',
+                                color: cs.surfaceContainerHighest,
+                                elevation: 0,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.zero,
                                 ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Attach file',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: cs.onSurface,
+                                onSelected: chatCtrl.setSelectedModel,
+                                itemBuilder: (context) => chatCtrl.llmModels
+                                    .map(
+                                      (model) => PopupMenuItem<String>(
+                                        value: model,
+                                        height: 38,
+                                        child: Text(
+                                          model,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: cs.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(growable: false),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: cs.outlineVariant,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          chatCtrl.selectedModel.isNotEmpty
+                                              ? chatCtrl.selectedModel
+                                              : (chatCtrl.loadingModels
+                                                    ? 'LOADING...'
+                                                    : 'NONE'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: cs.onSurface,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        Icons.expand_more,
+                                        size: 15,
+                                        color: TuiColors.muted(context),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ],
-                        onSelected: (_) {
-                          _attachFiles();
-                        },
-                      ),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _textController,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (value) {
-                          if (!isGenerating && value.trim().isNotEmpty) {
-                            _sendMessage(chatCtrl);
-                          }
-                        },
-                        enableInteractiveSelection: true,
-                        minLines: 1,
-                        maxLines: 8,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: cs.onSurface,
-                          height: 1.4,
-                        ),
-                        cursorColor: cs.primary,
-                        decoration: InputDecoration(
-                          hintText: 'Transmit a message...',
-                          hintStyle: TextStyle(
-                            color: TuiColors.faint(context),
-                            fontSize: 13,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ValueListenableBuilder(
-                        valueListenable: _textController,
-                        builder: (context, value, _) {
-                          if (isGenerating) {
-                            return Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: TuiColors.panel(context),
-                                border: Border.all(color: cs.outlineVariant),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(11),
+                          if (chatCtrl.loadingModels)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: SizedBox(
+                                width: 12,
+                                height: 12,
                                 child: CircularProgressIndicator(
-                                  strokeWidth: 1.6,
+                                  strokeWidth: 1.4,
                                   color: cs.primary,
                                 ),
                               ),
-                            );
-                          }
-
-                          if (value.text.isEmpty) {
-                            if (_recorder!.isRecording) {
-                              return TuiIconButton(
-                                icon: Icons.stop,
-                                tooltip: 'Stop recording',
-                                active: true,
-                                onTap: () => _stopRecordingAndTranscribe(),
-                              );
-                            }
-
-                            return TuiIconButton(
-                              icon: Icons.mic_none,
-                              tooltip: 'Record voice',
-                              onTap: () {
-                                _recorder!.record();
-                              },
-                            );
-                          }
-
-                          return TuiIconButton(
-                            icon: Icons.send,
-                            tooltip: 'Send message',
-                            active: true,
-                            onTap: () => _sendMessage(chatCtrl),
-                          );
-                        },
+                            ),
+                        ],
                       ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: PopupMenuButton<int>(
+                            tooltip: 'Attach files',
+                            color: cs.surfaceContainerHighest,
+                            elevation: 0,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.zero,
+                            ),
+                            icon: Icon(
+                              Icons.add,
+                              color: TuiColors.muted(context),
+                              size: 20,
+                            ),
+                            itemBuilder: (context) => [
+                              PopupMenuItem<int>(
+                                value: 0,
+                                height: 42,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.attach_file,
+                                      size: 16,
+                                      color: cs.onSurface,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Attach file',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: cs.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            onSelected: (_) {
+                              _attachFiles();
+                            },
+                          ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _textController,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (value) {
+                              if (!isGenerating && value.trim().isNotEmpty) {
+                                _sendMessage(chatCtrl);
+                              }
+                            },
+                            enableInteractiveSelection: true,
+                            minLines: 1,
+                            maxLines: 8,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: cs.onSurface,
+                              height: 1.4,
+                            ),
+                            cursorColor: cs.primary,
+                            decoration: InputDecoration(
+                              hintText: 'Transmit a message...',
+                              hintStyle: TextStyle(
+                                color: TuiColors.faint(context),
+                                fontSize: 13,
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: ValueListenableBuilder(
+                            valueListenable: _textController,
+                            builder: (context, value, _) {
+                              if (isGenerating) {
+                                return Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: TuiColors.panel(context),
+                                    border: Border.all(
+                                      color: cs.outlineVariant,
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(11),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 1.6,
+                                      color: cs.primary,
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              if (value.text.isEmpty) {
+                                if (_recorder!.isRecording) {
+                                  return TuiIconButton(
+                                    icon: Icons.stop,
+                                    tooltip: 'Stop recording',
+                                    active: true,
+                                    onTap: () => _stopRecordingAndTranscribe(),
+                                  );
+                                }
+
+                                return TuiIconButton(
+                                  icon: Icons.mic_none,
+                                  tooltip: 'Record voice',
+                                  onTap: () {
+                                    _recorder!.record();
+                                  },
+                                );
+                              }
+
+                              return TuiIconButton(
+                                icon: Icons.send,
+                                tooltip: 'Send message',
+                                active: true,
+                                onTap: () => _sendMessage(chatCtrl),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
