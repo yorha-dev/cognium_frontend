@@ -36,7 +36,6 @@ class _ConfigPageState extends State<ConfigPage> {
     sysPrt:
         'You are an Artificial inteligence assistant built to answer in the question`s language.',
     llmProvider: 'llamacpp',
-    llmModel: '',
     embdModel: '',
     diffusionModel: '',
     temp: 0.8,
@@ -95,7 +94,6 @@ class _ConfigPageState extends State<ConfigPage> {
             if (baseUrl.isNotEmpty) config.llmServerUrl = baseUrl;
           }
         }
-        config.llmModel = fetchedCfg['llm_model'];
         config.embdModel = fetchedCfg['embedding_model'];
         config.diffusionModel = fetchedCfg['diffusion_model'];
         config.temp = fetchedCfg['temp'];
@@ -557,7 +555,6 @@ class _ConfigPageState extends State<ConfigPage> {
                             onProviderSelected: (value) {
                               setState(() {
                                 config.llmProvider = value;
-                                config.llmModel = '';
                               });
                             },
                             showServerUrl: config.llmProvider == 'openai',
