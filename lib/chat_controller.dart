@@ -9,19 +9,28 @@ import 'package:cognium_frontend/error/error_handler.dart';
 class ChatController extends ChangeNotifier {
   final ErrorHandler errorHandler = ErrorHandler();
   final List<Chat> _chatList = [];
+  final List<String> _llmModels = [];
   int _chatIndex = 0;
+  int _modelsRequestId = 0;
+  bool _loadingModels = false;
+  String _llmProvider = '';
   String _selectedModel = '';
 
   ChatController() {
     updateChatList();
-    getSelectedModel();
+    loadLlmModels();
   }
 
   List<Chat> get chatList => _chatList;
   int get chatIndex => _chatIndex;
+  List<String> get llmModels => List.unmodifiable(_llmModels);
+  bool get loadingModels => _loadingModels;
+  String get llmProvider => _llmProvider;
   String get selectedModel => _selectedModel;
 
   void setSelectedModel(String model) {
+    if (_selectedModel == model) return;
+
     _selectedModel = model;
 
     notifyListeners();
@@ -43,26 +52,61 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> getSelectedModel() async {
-    try {
-      final result = await fetchData('/config', 'GET') as Map;
+  Future<void> loadLlmModels() async {
+    final requestId = ++_modelsRequestId;
+    _loadingModels = true;
+    notifyListeners();
 
-      if (!result.containsKey('detail')) {
-        _selectedModel = result['llm_model'];
+    try {
+      final result = await fetchData('/models/Text?selected=1', 'GET');
+
+      if (requestId != _modelsRequestId) return;
+
+      if (result is Map && result['models'] is List) {
+        final models = (result['models'] as List)
+            .map((model) => model.toString())
+            .where((model) => model.isNotEmpty)
+            .toList();
+
+        final provider = result['provider'];
+        if (provider is String) _llmProvider = provider;
+
+        final selected = result['selected_model'];
+        if (selected is String && selected.trim().isNotEmpty) {
+          final selectedModel = selected.trim();
+          if (!models.contains(selectedModel)) {
+            models.insert(0, selectedModel);
+          }
+
+          _selectedModel = selectedModel;
+        } else if (_selectedModel.isEmpty || !models.contains(_selectedModel)) {
+          _selectedModel = models.isNotEmpty ? models.first : '';
+        }
+
+        _llmModels
+          ..clear()
+          ..addAll(models);
+
         notifyListeners();
       }
     } catch (e) {
+      if (requestId != _modelsRequestId) return;
+
       errorHandler.register(
         AppError(
           category: ErrorCategory.network,
           severity: ErrorSeverity.error,
           code: 'DATA_FETCH_ERROR',
           detail: '$e',
-          userMessage:
-              "An error has ocurred while retrieving selected model data.",
-          source: 'getSelectedModel',
+          userMessage: "An error has ocurred while retrieving LLM models.",
+          source: 'loadLlmModels',
         ),
       );
+    } finally {
+      if (requestId == _modelsRequestId) {
+        _loadingModels = false;
+        notifyListeners();
+      }
     }
   }
 
