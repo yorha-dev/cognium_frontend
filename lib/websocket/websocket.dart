@@ -16,7 +16,6 @@ class WebSocketDecodeError {
 class WebSocket {
   static final WebSocket _instance = WebSocket._();
   WebSocketChannel? _channel;
-  late final Stream<dynamic> _events;
   late final Stream<dynamic> _decodedEvents;
   int _connectionAtempts = 5;
   String _error = '';
@@ -27,8 +26,7 @@ class WebSocket {
       _error = 'WebSocket error => $e';
     });
 
-    _events = _channel!.stream.asBroadcastStream();
-    _decodedEvents = _events.map(_decodeFrame);
+    _decodedEvents = _channel!.stream.map(_decodeFrame).asBroadcastStream();
   }
 
   factory WebSocket() {
